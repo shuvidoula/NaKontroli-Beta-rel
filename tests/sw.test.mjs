@@ -100,7 +100,7 @@ function simulate({ scope = 'https://example.test/notes/', script = worker, over
 
 test('release includes only static files and changes cache on worker or asset edits', () => {
   const first = simulate().cacheName;
-  assert.match(first, /::v0\.3\.1-[a-f0-9]{24}$/);
+  assert.match(first, /::v0\.3\.2-[a-f0-9]{24}$/);
   assert.equal(build(), worker);
   appendFileSync(join(fixture, 'sw.js'), '\n// test worker change\n');
   const second = simulate({ script: build() }).cacheName;

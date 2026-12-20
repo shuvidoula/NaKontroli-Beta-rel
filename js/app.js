@@ -153,6 +153,19 @@ function pluralRecordsLabel(count) {
   return `${count} записів`;
 }
 
+function revealEditorField(field) {
+  const scroller = field.closest('.creator-scroll-body, .sheet');
+  if (!scroller) return;
+  const box = scroller.getBoundingClientRect();
+  const rect = field.getBoundingClientRect();
+  if (rect.top < box.top || rect.height > box.height) {
+    scroller.scrollTop += rect.top - box.top - 4;
+  } else if (rect.bottom > box.bottom) {
+    const padding = field.id === 'note-body' ? 16 : 4;
+    scroller.scrollTop += rect.bottom - box.bottom + padding;
+  }
+}
+
 class StepEditor {
   constructor({ list, input, addButton, count, status, scrollContainer, error, icon, helpId = 'step-drag-help', onChange = null, onSync = null }) {
     Object.assign(this, { list, input, addButton, count, status, scrollContainer, error, icon, helpId, onChange, onSync });
@@ -226,7 +239,7 @@ class StepEditor {
     if (this.drag) return;
     const title = sanitizeText(this.input.value, { singleLine: true }).trim();
     if (!title) {
-      this.input.focus();
+      this.input.focus({ preventScroll: true });
       return;
     }
     if (this.steps.length >= 100) {
@@ -239,8 +252,10 @@ class StepEditor {
     this.input.value = '';
     if (this.error) this.error.textContent = '';
     this.render();
-    this.input.focus();
+    this.input.focus({ preventScroll: true });
     this.onChange?.();
+    // Enter inserts a row above the still-focused input, without a focusin event.
+    revealEditorField(this.input);
   }
 
   pruneEmptyRows() {
@@ -320,7 +335,7 @@ class StepEditor {
       input.addEventListener('keydown', (event) => {
         if (event.key === 'Enter' && !event.isComposing) {
           event.preventDefault();
-          this.input.focus();
+          this.input.focus({ preventScroll: true });
         }
       });
       const remove = document.createElement('button');
@@ -435,6 +450,7 @@ class StepEditor {
 class ContactReorderList {
   constructor({ list, emptyEl, hintEl, statusEl, icon, onEdit, onReorder }) {
     Object.assign(this, { list, emptyEl, hintEl, statusEl, icon, onEdit, onReorder });
+    this.scrollContainer = list.closest('#feed-scroll');
     this.contacts = [];
     this.drag = null;
     this.holdTimer = null;
@@ -600,9 +616,10 @@ class ContactReorderList {
   autoScroll() {
     this.frame = null;
     if (!this.drag?.active) return;
-    const delta = this.drag.y < 72 ? -8 : this.drag.y > window.innerHeight - 96 ? 8 : 0;
+    const bounds = this.scrollContainer.getBoundingClientRect();
+    const delta = this.drag.y < bounds.top + 44 ? -8 : this.drag.y > bounds.bottom - 44 ? 8 : 0;
     if (delta) {
-      window.scrollBy(0, delta);
+      this.scrollContainer.scrollTop += delta;
       this.reorderAtPointer();
     }
     this.frame = requestAnimationFrame(() => this.autoScroll());
@@ -995,13 +1012,59 @@ function initApp() {
     toastTimer = setTimeout(() => { $('#toast').hidden = true; }, error ? 6500 : 3000);
   }
 
+  // A software keyboard can shrink and pan the visual viewport without resizing
+  // the layout viewport. Keep the page still and fit only dialogs to that area.
+  const viewport = window.visualViewport;
+  let panelFrame = 0;
+
+  function syncPanelViewport() {
+    panelFrame = 0;
+    if (viewport && Math.abs(viewport.scale - 1) > 0.01) return;
+    const height = viewport?.height || window.innerHeight;
+    if (height <= 0) return;
+    const root = document.documentElement;
+    const inset = window.innerHeight - height;
+    // Leave ordinary resizing and rotation to CSS, including in background tabs.
+    if (inset > 1) root.style.setProperty('--panel-height', height + 'px');
+    else root.style.removeProperty('--panel-height');
+    if (inset > 100) root.style.setProperty('--panel-bottom-safe', '0px');
+    else root.style.removeProperty('--panel-bottom-safe');
+    const top = Math.max(0, viewport?.offsetTop || 0);
+    if (top) root.style.setProperty('--panel-top', top + 'px');
+    else root.style.removeProperty('--panel-top');
+
+    const field = document.activeElement;
+    if (!field?.matches('dialog[open] input, dialog[open] textarea')) return;
+    revealEditorField(field);
+  }
+
+  function schedulePanelViewport() {
+    if (!panelFrame) panelFrame = requestAnimationFrame(syncPanelViewport);
+  }
+
+  viewport?.addEventListener('resize', schedulePanelViewport);
+  viewport?.addEventListener('scroll', schedulePanelViewport);
+  window.addEventListener('resize', schedulePanelViewport);
+  window.addEventListener('pageshow', schedulePanelViewport);
+  document.addEventListener('focusin', (event) => {
+    if (event.target.matches('dialog input, dialog textarea')) schedulePanelViewport();
+  });
+  syncPanelViewport();
+
+  function presentDialog(dialog, target) {
+    // Give showModal its intended focus target before the browser starts panning.
+    target?.setAttribute('autofocus', '');
+    dialog.showModal();
+    target?.removeAttribute('autofocus');
+    if (target && document.activeElement !== target) target.focus({ preventScroll: true });
+  }
+
   function showDialog(id, focusId) {
     const dialog = $(id);
     if (dialog.open) return;
     const error = dialog.querySelector('.form-error');
     if (error) error.textContent = '';
-    dialog.showModal();
-    if (focusId) $(focusId).focus();
+    presentDialog(dialog, focusId ? $(focusId) : null);
   }
 
   function closeDialog(dialog) {
@@ -1278,7 +1341,8 @@ function initApp() {
   }
 
   function syncTaskDeleteButton() {
-    $('#delete-task-button').hidden = !(taskSlot?.taskSaved || taskSlot?.routineSaved);
+    $('#delete-task-button').hidden = !taskSlot;
+    $('#delete-task-button').disabled = !(taskSlot?.taskSaved || taskSlot?.routineSaved);
   }
 
   function openCreateTask(delegated = false) {
@@ -1325,9 +1389,8 @@ function initApp() {
     renderTaskRepeatUI();
     syncTaskDeleteButton();
     setTaskStatus('Автозбереження');
-    taskDialog.showModal();
+    presentDialog(taskDialog, $('#task-title'));
     taskScrollBody.scrollTop = 0;
-    $('#task-title').focus();
   }
 
   function openEditTask(task) {
@@ -1387,9 +1450,8 @@ function initApp() {
     renderTaskRepeatUI();
     syncTaskDeleteButton();
     setTaskStatus(`Збережено · ${timeFormatter.format(new Date(task.updatedAt))}`, 'saved');
-    taskDialog.showModal();
+    presentDialog(taskDialog, $('#task-title'));
     taskScrollBody.scrollTop = 0;
-    $('#task-title').focus();
   }
 
   function scheduleTaskSave(immediate = false) {
@@ -1698,7 +1760,7 @@ function initApp() {
     renderTaskTimeUI();
     renderTaskStepsUI();
     renderTaskRepeatUI();
-    taskParamsDialog.showModal();
+    presentDialog(taskParamsDialog, $('#task-params-heading'));
     taskParamsScrollBody.scrollTop = 0;
   }
 
@@ -1767,7 +1829,7 @@ function initApp() {
     if (!title) {
       if (!taskSlot.fresh) {
         $('#task-panel-error').textContent = 'Введи назву задачі або видали її кнопкою нижче.';
-        $('#task-title').focus();
+        $('#task-title').focus({ preventScroll: true });
         return false;
       }
       return true;
@@ -1780,7 +1842,7 @@ function initApp() {
     const extraCheck = validateExtraParams($('#task-params-error'));
     if (extraCheck !== true) {
       if (!taskParamsDialog.open) {
-        taskParamsDialog.showModal();
+        presentDialog(taskParamsDialog, $('#task-params-heading'));
         taskParamsScrollBody.scrollTop = 0;
       }
       if (extraCheck === 'time') $('#task-time').focus();
@@ -1870,7 +1932,7 @@ function initApp() {
     taskSlot.stepsExpanded = true;
     $('#task-params-error').textContent = '';
     renderTaskStepsUI();
-    $('#step-title').focus();
+    $('#step-title').focus({ preventScroll: true });
   });
 
   $('#collapse-steps-btn').addEventListener('click', () => {
@@ -2125,7 +2187,8 @@ function initApp() {
   }
 
   function syncNoteDeleteButton() {
-    $('#delete-note-button').hidden = !noteSlot?.saved || noteReading;
+    $('#delete-note-button').hidden = !noteSlot || noteReading;
+    $('#delete-note-button').disabled = !noteSlot?.saved;
     syncNoteFooterVisibility();
   }
 
@@ -2178,7 +2241,7 @@ function initApp() {
     const scroll = body.scrollTop;
     body.value = change.value;
     if (!noteReading) {
-      body.focus();
+      if (document.activeElement !== body) body.focus({ preventScroll: true });
       body.setSelectionRange(change.start, change.end);
       body.scrollTop = change.end === change.value.length ? body.scrollHeight : scroll;
     }
@@ -2334,9 +2397,8 @@ function initApp() {
     updateNoteControls();
     syncNoteDeleteButton();
     setNoteStatus('Автозбереження');
-    noteDialog.showModal();
+    presentDialog(noteDialog, $('#note-body'));
     noteScrollBody.scrollTop = 0;
-    $('#note-body').focus();
   }
 
   function openEditNote(note) {
@@ -2367,13 +2429,9 @@ function initApp() {
     const startReading = Boolean(note.body.trim() || note.title.trim());
     setNoteReading(startReading);
     setNoteStatus(`Збережено · ${timeFormatter.format(new Date(note.updatedAt))}`, 'saved');
-    noteDialog.showModal();
+    presentDialog(noteDialog, $(startReading ? '#note-mode-edit' : '#note-body'));
     noteScrollBody.scrollTop = 0;
-    if (startReading) $('#note-mode-edit').focus();
-    else {
-      $('#note-body').focus();
-      $('#note-body').setSelectionRange(note.body.length, note.body.length);
-    }
+    if (!startReading) $('#note-body').setSelectionRange(note.body.length, note.body.length);
   }
 
   function scheduleNoteSave(immediate = false) {
@@ -2620,7 +2678,7 @@ function initApp() {
   noteTitleInput.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && !noteReading) {
       event.preventDefault();
-      noteBodyInput.focus();
+      noteBodyInput.focus({ preventScroll: true });
     }
   });
   $('#note-add-folder-btn').addEventListener('click', () => {
@@ -2633,7 +2691,7 @@ function initApp() {
   $('#note-mode-edit').addEventListener('click', () => {
     if (!noteSlot || !noteReading) return;
     setNoteReading(false);
-    $('#note-body').focus();
+    $('#note-body').focus({ preventScroll: true });
   });
   $('#note-mode-read').addEventListener('click', () => {
     if (!noteSlot || noteReading) return;
@@ -2695,6 +2753,9 @@ function initApp() {
     if (pos === marker || pos === marker + 1) toggleNoteCheck(marker);
   });
 
+  $('#note-toolbar').addEventListener('pointerdown', (event) => {
+    if (document.activeElement === noteBodyInput && event.target.closest('button')) event.preventDefault();
+  });
   $('#note-toolbar').addEventListener('mousedown', (event) => event.preventDefault());
   $('#note-toolbar').addEventListener('click', (event) => {
     const btn = event.target.closest('[data-note-tool]');
@@ -2813,6 +2874,8 @@ function initApp() {
     $('#workspace-pager').hidden = !session || !inMain;
     $('#tasks-view').hidden = !session || (currentScreen !== 'my-tasks' && currentScreen !== 'sub-tasks');
     $('#notes-view').hidden = !session || currentScreen !== 'notes';
+    $('#contacts-header').hidden = !session || !inContacts;
+    $('#space-header').hidden = !session || !inSpace;
     $('#contacts-view').hidden = !session || !inContacts;
     $('#space-view').hidden = !session || !inSpace;
 
@@ -3126,14 +3189,17 @@ function initApp() {
     }
   }
 
-  $('#open-done-button').addEventListener('click', () => {
+  function openDoneTasks() {
     if (!session || busy) return;
     doneLimit = 60;
     doneFilter = 'all';
     renderDoneTasks();
     doneDialog.showModal();
     $('#done-scroll-body').scrollTop = 0;
-  });
+  }
+
+  $('#open-done-button').addEventListener('click', openDoneTasks);
+  $('#nav-done').addEventListener('click', openDoneTasks);
 
   $('#done-filter-bar').addEventListener('click', (event) => {
     const btn = event.target.closest('[data-done-filter]');
@@ -3796,7 +3862,7 @@ function initApp() {
     if (expectedEpoch !== sessionEpoch) return;
     renderView();
     checkTaskAlerts();
-    window.scrollTo(0, 0);
+    $('#feed-scroll').scrollTop = 0;
     $('#persistence-status').textContent = 'Перевіряємо, чи браузер дозволяє постійне зберігання…';
     requestPersistence().then((granted) => {
       if (session !== newSession) return;
@@ -4136,7 +4202,7 @@ function initApp() {
       updateConnection();
     }
     renderView();
-    window.scrollTo(0, 0);
+    $('#feed-scroll').scrollTop = 0;
   }
 
   function changeScreen(direction) {
@@ -4169,7 +4235,7 @@ function initApp() {
     if (currentScreen === 'space') {
       currentScreen = lastMainScreen;
       renderView();
-      window.scrollTo(0, 0);
+      $('#feed-scroll').scrollTop = 0;
     }
     if (currentScreen === 'notes') openCreateNote();
     else if (currentScreen === 'sub-tasks') openCreateTask(true);

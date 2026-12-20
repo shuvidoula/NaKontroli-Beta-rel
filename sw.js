@@ -2,7 +2,7 @@
 
 // scripts/build.py fills in the release id and file hashes for GitHub Pages.
 const RELEASE = null;
-const VERSION = `v0.3.1-${RELEASE?.version ?? 'dev'}`;
+const VERSION = `v0.3.2-${RELEASE?.version ?? 'dev'}`;
 const SCOPE_URL = new URL(self.registration.scope);
 const CACHE_PREFIX = `na-kontroli-beta::${encodeURIComponent(SCOPE_URL.href)}::`;
 const CACHE_NAME = `${CACHE_PREFIX}${VERSION}`;

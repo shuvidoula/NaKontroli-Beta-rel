@@ -22,6 +22,7 @@
 <body>
   <svg class="svg-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
     <symbol id="i-mark" viewBox="0 0 32 32"><path d="M11 4H4v7m17-7h7v7M4 21v7h7m17-7v7h-7M10 16l4 4 9-9"/></symbol>
+    <symbol id="i-archive" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.7 2.7 5.6-5.6"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
     <symbol id="i-list" viewBox="0 0 24 24"><path d="m3 6 1.5 1.5L7 5m3 1h11M3 12h3m4 0h11M3 18h3m4 0h11"/></symbol>
@@ -53,146 +54,148 @@
 
   <div class="app-frame">
     <main id="swipe-surface">
-      <div id="update-banner" class="update-banner" role="status" hidden>
-        <span>Доступна нова версія додатка</span>
-        <button id="apply-update-button" type="button" class="btn-inline-olive">Оновити зараз</button>
-      </div>
-
-      <aside id="advance-alerts" class="advance-alerts" aria-label="Завчасні нагадування" hidden>
-        <div class="advance-alert-heading"><strong><svg class="icon"><use href="#i-bell"/></svg>Наближається час</strong><button id="dismiss-alerts" type="button">Сховати</button></div>
-        <ul id="advance-alert-list" class="advance-alert-list"></ul>
-        <span id="advance-alert-announcement" class="visually-hidden" role="status" aria-live="polite"></span>
-        <p id="advance-alert-more" hidden></p>
-      </aside>
-
-      <section id="welcome-view" class="welcome-view" aria-labelledby="welcome-title" hidden>
-        <div class="welcome-copy">
-          <div class="eyebrow space-name-tag">НА КОНТРОЛІ · BETA</div>
-          <h1 id="welcome-title">БАЖАЮ<br>МІЦНОГО<span class="olive-dot">!</span></h1>
-          <p class="welcome-intro">Особисті задачі, доручення й нотатки — <strong>НА КОНТРОЛІ.</strong></p>
-          <p id="welcome-damaged-note" class="storage-repair-note" role="alert" hidden></p>
-          <ul class="welcome-points">
-            <li><svg class="icon"><use href="#i-arrow"/></svg><span>Гортай екрани свайпом вліво або вправо: <strong>Мої задачі</strong>, <strong>Задачі підлеглим</strong> і <strong>Нотатки</strong></span></li>
-            <li><svg class="icon"><use href="#i-plus"/></svg><span>Великий <strong>«+»</strong> миттєво створює запис для поточного розділу з автозбереженням</span></li>
-            <li><svg class="icon"><use href="#i-shield"/></svg><span>Записи зберігаються в цьому браузері й відкриваються <strong>без пароля</strong>. Очищення даних сайту видалить їх без можливості відновлення.</span></li>
-          </ul>
-          <p class="privacy-note"><strong>Для особистих справ.</strong> Не записуй тут службову інформацію, координати, бойові завдання чи персональні дані інших людей.</p>
-        </div>
-        <div class="welcome-art" aria-hidden="true"><div class="art-grid"></div><div class="art-target"><svg><use href="#i-mark"/></svg></div></div>
-      </section>
-
-      <p id="storage-repair-note" class="storage-repair-note" role="alert" hidden></p>
-
       <header id="workspace-pager" class="feed-pager" aria-label="Перемикання розділів" hidden>
-        <button id="screen-prev" class="pager-half-zone zone-left" type="button" aria-label="Попередній розділ"></button>
+        <button id="screen-prev" class="pager-half-zone zone-left" type="button" aria-label="Попередній розділ"><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></button>
         <div class="feed-heading">
           <h1 id="screen-title" aria-live="polite">Мої задачі</h1>
           <div id="screen-dots" class="feed-dots" aria-hidden="true"><span></span><span></span><span></span></div>
         </div>
-        <button id="screen-next" class="pager-half-zone zone-right" type="button" aria-label="Наступний розділ"></button>
+        <button id="screen-next" class="pager-half-zone zone-right" type="button" aria-label="Наступний розділ"><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></button>
       </header>
 
-      <section id="tasks-view" hidden aria-label="Задачі">
-        <div id="task-list" class="task-list"></div>
-        <div id="timeline-more" class="timeline-more" hidden>
-          <button id="load-more-days" class="btn btn-more-days" type="button">
-            <span id="load-more-days-label">Наступні 7 діб</span>
-            <svg class="icon"><use href="#i-arrow"/></svg>
-          </button>
-        </div>
-      </section>
+      <header id="contacts-header" class="space-header" hidden>
+        <button id="contacts-back-button" class="space-back-btn" type="button" aria-label="Повернутися у Простір"><svg class="icon"><use href="#i-arrow"/></svg><span>Простір</span></button>
+        <h1 class="space-heading">Книга підлеглих</h1>
+      </header>
 
-      <section id="notes-view" hidden aria-label="Нотатки">
-        <div class="folder-bar-wrap">
-          <div id="notes-filter-dropdown" class="custom-dropdown folder-dropdown">
-            <button id="notes-filter-trigger" class="dropdown-trigger compact-trigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="Вибір папки нотаток">
-              <svg class="icon dropdown-lead-icon" aria-hidden="true"><use href="#i-folder"/></svg>
-              <span class="dropdown-trigger-copy">
-                <span id="notes-filter-label" class="dropdown-trigger-title">Усі нотатки</span>
-              </span>
-              <span id="notes-filter-count" class="dropdown-count-pill">0</span>
-              <svg class="icon dropdown-chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+      <header id="space-header" class="space-header" hidden>
+        <button id="space-back-button" class="space-back-btn" type="button" aria-label="Повернутися до робочих екранів"><svg class="icon"><use href="#i-arrow"/></svg><span>Назад</span></button>
+        <h1 class="space-heading">Простір</h1>
+      </header>
+
+      <div id="feed-scroll">
+        <div id="update-banner" class="update-banner" role="status" hidden>
+          <span>Доступна нова версія додатка</span>
+          <button id="apply-update-button" type="button" class="btn-inline-olive">Оновити зараз</button>
+        </div>
+
+        <aside id="advance-alerts" class="advance-alerts" aria-label="Завчасні нагадування" hidden>
+          <div class="advance-alert-heading"><strong><svg class="icon"><use href="#i-bell"/></svg>Наближається час</strong><button id="dismiss-alerts" type="button">Сховати</button></div>
+          <ul id="advance-alert-list" class="advance-alert-list"></ul>
+          <span id="advance-alert-announcement" class="visually-hidden" role="status" aria-live="polite"></span>
+          <p id="advance-alert-more" hidden></p>
+        </aside>
+
+        <section id="welcome-view" class="welcome-view" aria-labelledby="welcome-title" hidden>
+          <div class="welcome-copy">
+            <div class="eyebrow space-name-tag">НА КОНТРОЛІ · BETA</div>
+            <h1 id="welcome-title">БАЖАЮ<br>МІЦНОГО<span class="olive-dot">!</span></h1>
+            <p class="welcome-intro">Особисті задачі, доручення й нотатки — <strong>НА КОНТРОЛІ.</strong></p>
+            <p id="welcome-damaged-note" class="storage-repair-note" role="alert" hidden></p>
+            <ul class="welcome-points">
+              <li><svg class="icon"><use href="#i-arrow"/></svg><span>Гортай екрани свайпом вліво або вправо: <strong>Мої задачі</strong>, <strong>Задачі підлеглим</strong> і <strong>Нотатки</strong></span></li>
+              <li><svg class="icon"><use href="#i-plus"/></svg><span>Великий <strong>«+»</strong> миттєво створює запис для поточного розділу з автозбереженням</span></li>
+              <li><svg class="icon"><use href="#i-shield"/></svg><span>Записи зберігаються в цьому браузері й відкриваються <strong>без пароля</strong>. Очищення даних сайту видалить їх без можливості відновлення.</span></li>
+            </ul>
+            <p class="privacy-note"><strong>Для особистих справ.</strong> Не записуй тут службову інформацію, координати, бойові завдання чи персональні дані інших людей.</p>
+          </div>
+          <div class="welcome-art" aria-hidden="true"><div class="art-grid"></div><div class="art-target"><svg><use href="#i-mark"/></svg></div></div>
+        </section>
+
+        <p id="storage-repair-note" class="storage-repair-note" role="alert" hidden></p>
+
+        <section id="tasks-view" hidden aria-label="Задачі">
+          <div id="task-list" class="task-list"></div>
+          <div id="timeline-more" class="timeline-more" hidden>
+            <button id="load-more-days" class="btn btn-more-days" type="button">
+              <span id="load-more-days-label">Наступні 7 діб</span>
+              <svg class="icon"><use href="#i-arrow"/></svg>
             </button>
-            <div id="notes-filter-menu" class="dropdown-menu" role="listbox" aria-label="Папки нотаток" hidden></div>
           </div>
-          <div class="folder-bar-actions">
-            <button id="edit-folder-button" class="folder-action-btn" type="button" hidden aria-label="Редагувати поточну папку" title="Перейменувати або видалити папку"><svg class="icon"><use href="#i-edit"/></svg></button>
-            <button id="add-folder-button" class="folder-add-chip" type="button" aria-label="Нова папка" title="Створити папку"><svg class="icon"><use href="#i-plus"/></svg><span>Папка</span></button>
+        </section>
+
+        <section id="notes-view" hidden aria-label="Нотатки">
+          <div class="folder-bar-wrap">
+            <div id="notes-filter-dropdown" class="custom-dropdown folder-dropdown">
+              <button id="notes-filter-trigger" class="dropdown-trigger compact-trigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="Вибір папки нотаток">
+                <svg class="icon dropdown-lead-icon" aria-hidden="true"><use href="#i-folder"/></svg>
+                <span class="dropdown-trigger-copy">
+                  <span id="notes-filter-label" class="dropdown-trigger-title">Усі нотатки</span>
+                </span>
+                <span id="notes-filter-count" class="dropdown-count-pill">0</span>
+                <svg class="icon dropdown-chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+              </button>
+              <div id="notes-filter-menu" class="dropdown-menu" role="listbox" aria-label="Папки нотаток" hidden></div>
+            </div>
+            <div class="folder-bar-actions">
+              <button id="edit-folder-button" class="folder-action-btn" type="button" hidden aria-label="Редагувати поточну папку" title="Перейменувати або видалити папку"><svg class="icon"><use href="#i-edit"/></svg></button>
+              <button id="add-folder-button" class="folder-add-chip" type="button" aria-label="Нова папка" title="Створити папку"><svg class="icon"><use href="#i-plus"/></svg><span>Папка</span></button>
+            </div>
           </div>
-        </div>
-        <div id="note-list" class="note-list"></div>
-        <div id="notes-empty" class="empty-state">
-          <div class="empty-icon"><svg><use href="#i-note"/></svg></div>
-          <h2 id="notes-empty-title">Польовий нотатник</h2>
-          <p id="notes-empty-text">Натисни великий «+» внизу — записи зберігаються автоматично.</p>
-        </div>
-      </section>
+          <div id="note-list" class="note-list"></div>
+          <div id="notes-empty" class="empty-state">
+            <div class="empty-icon"><svg><use href="#i-note"/></svg></div>
+            <h2 id="notes-empty-title">Польовий нотатник</h2>
+            <p id="notes-empty-text">Натисни великий «+» внизу — записи зберігаються автоматично.</p>
+          </div>
+        </section>
 
-      <section id="contacts-view" class="space-view-clean" hidden aria-label="Книга підлеглих">
-        <div class="space-header">
-          <button id="contacts-back-button" class="space-back-btn" type="button" aria-label="Повернутися у Простір"><svg class="icon"><use href="#i-arrow"/></svg><span>Простір</span></button>
-          <h1 class="space-heading">Книга підлеглих</h1>
-        </div>
+        <section id="contacts-view" class="space-view-clean" hidden aria-label="Книга підлеглих">
+          <p id="contacts-hint" class="helper-note contacts-hint" hidden>Затисни картку пальцем або мишкою (чи за ручку зліва) й перетягни, щоб змінити послідовність.</p>
+          <div class="contacts-panel">
+            <ol id="contacts-list" class="contacts-list"></ol>
+          </div>
+          <div id="contacts-empty" class="empty-state compact-empty">
+            <div class="empty-icon"><svg><use href="#i-user"/></svg></div>
+            <h2>Книга підлеглих порожня</h2>
+            <p>Натисни великий «+» внизу, щоб додати першу особу (нікнейм і примітку).</p>
+          </div>
+          <span id="contact-reorder-status" class="visually-hidden" role="status" aria-live="polite"></span>
+          <span id="contact-drag-help" class="visually-hidden">Затисни контакт або скористайся стрілками вгору й вниз для зміни порядку.</span>
+        </section>
 
-        <p id="contacts-hint" class="helper-note contacts-hint" hidden>Затисни картку пальцем або мишкою (чи за ручку зліва) й перетягни, щоб змінити послідовність.</p>
-        <div class="contacts-panel">
-          <ol id="contacts-list" class="contacts-list"></ol>
-        </div>
-        <div id="contacts-empty" class="empty-state compact-empty">
-          <div class="empty-icon"><svg><use href="#i-user"/></svg></div>
-          <h2>Книга підлеглих порожня</h2>
-          <p>Натисни великий «+» внизу, щоб додати першу особу (нікнейм і примітку).</p>
-        </div>
-        <span id="contact-reorder-status" class="visually-hidden" role="status" aria-live="polite"></span>
-        <span id="contact-drag-help" class="visually-hidden">Затисни контакт або скористайся стрілками вгору й вниз для зміни порядку.</span>
-      </section>
+        <section id="space-view" class="space-view-clean" hidden aria-label="Простір">
+          <div class="section-label">ПІДЛЕГЛІ ТА АРХІВ</div>
+          <div class="action-list">
+            <button id="open-contacts-button" type="button" class="action-row">
+              <svg class="icon"><use href="#i-user"/></svg>
+              <span><strong>Книга підлеглих</strong><small>Список осіб, додаткова інформація та порядок відображення</small></span>
+              <span id="contacts-count-badge" class="subtle-tag row-badge">0</span>
+              <svg class="icon row-arrow"><use href="#i-arrow"/></svg>
+            </button>
+            <button id="open-done-button" type="button" class="action-row">
+              <svg class="icon"><use href="#i-check"/></svg>
+              <span><strong>Виконані задачі</strong><small>Перегляд історії завершених особистих і делегованих задач</small></span>
+              <span id="done-count-badge" class="subtle-tag row-badge">0</span>
+              <svg class="icon row-arrow"><use href="#i-arrow"/></svg>
+            </button>
+          </div>
 
-      <section id="space-view" class="space-view-clean" hidden aria-label="Простір">
-        <div class="space-header">
-          <button id="space-back-button" class="space-back-btn" type="button" aria-label="Повернутися до робочих екранів"><svg class="icon"><use href="#i-arrow"/></svg><span>Назад</span></button>
-          <h1 class="space-heading">Простір</h1>
-        </div>
+          <div class="section-label">ЗАВЧАСНІ НАГАДУВАННЯ</div>
+          <div class="alert-settings">
+            <label class="alert-setting-label" for="alerts-enabled"><span>За 60, 30 і 10 хвилин</span><input id="alerts-enabled" class="form-check-input" type="checkbox" role="switch" checked></label>
+            <p class="helper-note">Нагадування з’являються для задач із вибраним часом у відкритому додатку.</p>
+          </div>
 
-        <div class="section-label">ПІДЛЕГЛІ ТА АРХІВ</div>
-        <div class="action-list">
-          <button id="open-contacts-button" type="button" class="action-row">
-            <svg class="icon"><use href="#i-user"/></svg>
-            <span><strong>Книга підлеглих</strong><small>Список осіб, додаткова інформація та порядок відображення</small></span>
-            <span id="contacts-count-badge" class="subtle-tag row-badge">0</span>
-            <svg class="icon row-arrow"><use href="#i-arrow"/></svg>
-          </button>
-          <button id="open-done-button" type="button" class="action-row">
-            <svg class="icon"><use href="#i-check"/></svg>
-            <span><strong>Виконані задачі</strong><small>Перегляд історії завершених особистих і делегованих задач</small></span>
-            <span id="done-count-badge" class="subtle-tag row-badge">0</span>
-            <svg class="icon row-arrow"><use href="#i-arrow"/></svg>
-          </button>
-        </div>
+          <div class="section-label">ДОДАТОК ТА ОНОВЛЕННЯ</div>
+          <div class="action-list">
+            <button type="button" class="action-row install-button"><svg class="icon"><use href="#i-download"/></svg><span><strong>Встановити додаток</strong><small>Додати іконку на пристрій і перевірити роботу без мережі</small></span><svg class="icon row-arrow"><use href="#i-arrow"/></svg></button>
+            <button id="check-update-button" type="button" class="action-row"><svg class="icon"><use href="#i-refresh"/></svg><span><strong id="update-row-title">Перевірити оновлення</strong><small id="offline-detail">Додаток працює локально на твоєму пристрої</small></span><svg class="icon row-arrow"><use href="#i-arrow"/></svg></button>
+          </div>
 
-        <div class="section-label">ЗАВЧАСНІ НАГАДУВАННЯ</div>
-        <div class="alert-settings">
-          <label class="alert-setting-label" for="alerts-enabled"><span>За 60, 30 і 10 хвилин</span><input id="alerts-enabled" class="form-check-input" type="checkbox" role="switch" checked></label>
-          <p class="helper-note">Нагадування з’являються для задач із вибраним часом у відкритому додатку.</p>
-        </div>
-
-        <div class="section-label">ДОДАТОК ТА ОНОВЛЕННЯ</div>
-        <div class="action-list">
-          <button type="button" class="action-row install-button"><svg class="icon"><use href="#i-download"/></svg><span><strong>Встановити додаток</strong><small>Додати іконку на пристрій і перевірити роботу без мережі</small></span><svg class="icon row-arrow"><use href="#i-arrow"/></svg></button>
-          <button id="check-update-button" type="button" class="action-row"><svg class="icon"><use href="#i-refresh"/></svg><span><strong id="update-row-title">Перевірити оновлення</strong><small id="offline-detail">Додаток працює локально на твоєму пристрої</small></span><svg class="icon row-arrow"><use href="#i-arrow"/></svg></button>
-        </div>
-
-        <div class="section-label">ЛОКАЛЬНЕ СХОВИЩЕ</div>
-        <div class="alert-settings privacy-settings">
-          <label class="alert-setting-label" for="hide-on-return"><span>Приховувати записи після згортання</span><input id="hide-on-return" class="form-check-input" type="checkbox" role="switch"></label>
-          <p class="helper-note">Після повернення торкнися «Показати записи». Це захищає від випадкового погляду. Відкрити записи зможе кожен, хто має доступ до цього браузера.</p>
-          <p id="persistence-status" class="helper-note" role="status"></p>
-        </div>
-        <div class="action-list">
-          <button id="delete-space-button" type="button" class="action-row danger-text"><svg class="icon"><use href="#i-trash"/></svg><span><strong>Очистити сховище назавжди</strong><small>Видалити записи, контакти та ключ із цього профілю браузера</small></span></button>
-        </div>
-        <div class="space-footnote"><span>НА КОНТРОЛІ · Shuvi</span><span>Beta v0.3.1</span></div>
-      </section>
-      <noscript><p class="noscript-warning">Для роботи додатка ввімкни JavaScript у браузері.</p></noscript>
+          <div class="section-label">ЛОКАЛЬНЕ СХОВИЩЕ</div>
+          <div class="alert-settings privacy-settings">
+            <label class="alert-setting-label" for="hide-on-return"><span>Приховувати записи після згортання</span><input id="hide-on-return" class="form-check-input" type="checkbox" role="switch"></label>
+            <p class="helper-note">Після повернення торкнися «Показати записи». Це захищає від випадкового погляду. Відкрити записи зможе кожен, хто має доступ до цього браузера.</p>
+            <p id="persistence-status" class="helper-note" role="status"></p>
+          </div>
+          <div class="action-list">
+            <button id="delete-space-button" type="button" class="action-row danger-text"><svg class="icon"><use href="#i-trash"/></svg><span><strong>Очистити сховище назавжди</strong><small>Видалити записи, контакти та ключ із цього профілю браузера</small></span></button>
+          </div>
+          <div class="space-footnote"><span>НА КОНТРОЛІ · Shuvi</span><span>Beta v0.3.2</span></div>
+        </section>
+        <noscript><p class="noscript-warning">Для роботи додатка ввімкни JavaScript у браузері.</p></noscript>
+      </div>
     </main>
 
     <footer id="welcome-controls" class="welcome-controls" hidden>
@@ -206,6 +209,7 @@
 
     <nav id="app-nav" class="bottom-nav" aria-label="Основне керування" hidden>
       <div class="nav-inner">
+        <button id="nav-done" type="button" class="nav-item nav-done-slot" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#i-archive"/></svg><span>Виконані</span></button>
         <button id="nav-add" type="button" class="add-button" aria-label="Нова задача"><svg><use href="#i-plus"/></svg></button>
         <button id="nav-space" type="button" class="nav-item nav-space-slot"><svg class="icon"><use href="#i-space"/></svg><span>Простір</span></button>
       </div>
@@ -217,8 +221,10 @@
       <div class="sheet-handle"></div>
 
       <div class="creator-head">
-        <h2 id="task-dialog-heading">Задача</h2>
-        <span id="task-save-status" class="creator-save-status" role="status" aria-live="polite">Автозбереження</span>
+        <div class="creator-title-stack">
+          <h2 id="task-dialog-heading">Задача</h2>
+          <span id="task-save-status" class="creator-save-status" role="status" aria-live="polite">Автозбереження</span>
+        </div>
       </div>
 
       <div id="task-scroll-body" class="creator-scroll-body">
@@ -265,10 +271,10 @@
 
         <p id="task-panel-error" class="form-error" role="alert"></p>
         <button id="discard-task" class="btn btn-quiet danger-text" type="button" hidden>Відкинути незбережені зміни</button>
-        <button id="delete-task-button" type="button" class="btn btn-quiet danger-text" hidden>Видалити задачу</button>
       </div>
 
       <div class="creator-footer">
+        <button id="delete-task-button" type="button" class="btn-note-delete danger-text" aria-label="Видалити задачу" title="Видалити задачу" hidden><svg class="icon"><use href="#i-trash"/></svg></button>
         <button id="task-done-button" class="btn btn-primary primary-wide creator-done-large" type="button">Готово<svg class="icon"><use href="#i-check"/></svg></button>
       </div>
     </div>
@@ -279,8 +285,10 @@
       <div class="sheet-handle"></div>
 
       <div class="creator-head">
-        <h2 id="task-params-heading">Додаткові параметри</h2>
-        <span id="task-params-save-status" class="creator-save-status">Автозбереження</span>
+        <div class="creator-title-stack">
+          <h2 id="task-params-heading" tabindex="-1">Додаткові параметри</h2>
+          <span id="task-params-save-status" class="creator-save-status">Автозбереження</span>
+        </div>
       </div>
 
       <div id="task-params-scroll-body" class="creator-scroll-body">
@@ -404,13 +412,13 @@
         <p id="note-panel-error" class="form-error" role="alert"></p>
         <button id="copy-note" class="btn btn-outline-olive primary-wide" type="button" hidden>Зберегти окремою нотаткою</button>
         <button id="discard-note" class="btn btn-quiet danger-text" type="button" hidden>Відкинути незбережені зміни</button>
+      </div>
+
+      <div class="creator-footer">
         <div id="note-footer-actions" class="note-footer-actions" hidden>
           <span id="note-check-progress" class="subtle-tag" hidden></span>
           <button id="delete-note-button" type="button" class="btn-note-delete danger-text" hidden aria-label="Видалити нотатку" title="Видалити нотатку"><svg class="icon"><use href="#i-trash"/></svg></button>
         </div>
-      </div>
-
-      <div class="creator-footer">
         <button id="note-done-button" class="btn btn-primary primary-wide creator-done-large" type="button">Готово<svg class="icon"><use href="#i-check"/></svg></button>
       </div>
     </div>
@@ -420,8 +428,10 @@
     <div class="creator-card">
       <div class="sheet-handle"></div>
       <div class="creator-head">
-        <h2 id="done-dialog-heading">Виконані задачі</h2>
-        <span id="done-total-label" class="creator-save-status">0 записів</span>
+        <div class="creator-title-stack">
+          <h2 id="done-dialog-heading">Виконані задачі</h2>
+          <span id="done-total-label" class="creator-save-status">0 записів</span>
+        </div>
       </div>
       <div id="done-scroll-body" class="creator-scroll-body">
         <div id="done-filter-bar" class="done-filter-bar" role="tablist" aria-label="Фільтр виконаних задач">
