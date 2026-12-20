@@ -49,6 +49,7 @@
     <symbol id="i-read" viewBox="0 0 24 24"><path d="M2 12q10-15 20 0Q12 27 2 12ZM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0Z"/></symbol>
     <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.5-4.6M4 4v4h4M4 13a8 8 0 0 0 14.5 4.6M20 20v-4h-4"/></symbol>
     <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 20c0-3.8 3.1-6.5 7-6.5s7 2.7 7 6.5"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M3 6h3m5 0h10M3 12h10m5 0h3M3 18h5m5 0h8"/><circle cx="8.5" cy="6" r="2.5"/><circle cx="15.5" cy="12" r="2.5"/><circle cx="10.5" cy="18" r="2.5"/></symbol>
     <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
   </defs></svg>
 
@@ -64,12 +65,10 @@
       </header>
 
       <header id="contacts-header" class="space-header" hidden>
-        <button id="contacts-back-button" class="space-back-btn" type="button" aria-label="Повернутися у Простір"><svg class="icon"><use href="#i-arrow"/></svg><span>Простір</span></button>
         <h1 class="space-heading">Книга підлеглих</h1>
       </header>
 
       <header id="space-header" class="space-header" hidden>
-        <button id="space-back-button" class="space-back-btn" type="button" aria-label="Повернутися до робочих екранів"><svg class="icon"><use href="#i-arrow"/></svg><span>Назад</span></button>
         <h1 class="space-heading">Простір</h1>
       </header>
 
@@ -93,7 +92,7 @@
             <p class="welcome-intro">Особисті задачі, доручення й нотатки — <strong>НА КОНТРОЛІ.</strong></p>
             <p id="welcome-damaged-note" class="storage-repair-note" role="alert" hidden></p>
             <ul class="welcome-points">
-              <li><svg class="icon"><use href="#i-arrow"/></svg><span>Гортай екрани свайпом вліво або вправо: <strong>Мої задачі</strong>, <strong>Задачі підлеглим</strong> і <strong>Нотатки</strong></span></li>
+              <li><svg class="icon"><use href="#i-arrow"/></svg><span>Гортай вліво або вправо між розділами <strong>Мої задачі</strong>, <strong>Задачі підлеглим</strong> й <strong>Нотатки</strong>.</span></li>
               <li><svg class="icon"><use href="#i-plus"/></svg><span>Великий <strong>«+»</strong> миттєво створює запис для поточного розділу з автозбереженням</span></li>
               <li><svg class="icon"><use href="#i-shield"/></svg><span>Записи зберігаються в цьому браузері й відкриваються <strong>без пароля</strong>. Очищення даних сайту видалить їх без можливості відновлення.</span></li>
             </ul>
@@ -192,7 +191,7 @@
           <div class="action-list">
             <button id="delete-space-button" type="button" class="action-row danger-text"><svg class="icon"><use href="#i-trash"/></svg><span><strong>Очистити сховище назавжди</strong><small>Видалити записи, контакти та ключ із цього профілю браузера</small></span></button>
           </div>
-          <div class="space-footnote"><span>НА КОНТРОЛІ · Shuvi</span><span>Beta v0.3.2</span></div>
+          <div class="space-footnote"><span>НА КОНТРОЛІ · Shuvi</span><span>Beta v0.3.3</span></div>
         </section>
         <noscript><p class="noscript-warning">Для роботи додатка ввімкни JavaScript у браузері.</p></noscript>
       </div>
@@ -209,7 +208,8 @@
 
     <nav id="app-nav" class="bottom-nav" aria-label="Основне керування" hidden>
       <div class="nav-inner">
-        <button id="nav-done" type="button" class="nav-item nav-done-slot" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#i-archive"/></svg><span>Виконані</span></button>
+        <button id="space-back-button" type="button" class="nav-item nav-back" aria-label="Назад до робочих екранів" hidden><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg><span>Назад</span></button>
+        <button id="contacts-back-button" type="button" class="nav-item nav-back" aria-label="Назад до Простору" hidden><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg><span>Назад</span></button>
         <button id="nav-add" type="button" class="add-button" aria-label="Нова задача"><svg><use href="#i-plus"/></svg></button>
         <button id="nav-space" type="button" class="nav-item nav-space-slot"><svg class="icon"><use href="#i-space"/></svg><span>Простір</span></button>
       </div>
@@ -259,14 +259,12 @@
         </div>
 
         <button id="open-task-params-btn" class="params-trigger-btn" type="button" aria-haspopup="dialog">
-          <span class="params-trigger-top">
-            <span class="params-trigger-lead">
-              <span class="params-plus-badge"><svg class="icon"><use href="#i-plus"/></svg></span>
-              <span>Додаткові параметри</span>
-            </span>
+          <svg class="icon params-settings" aria-hidden="true"><use href="#i-sliders"/></svg>
+          <span class="params-trigger-copy">
+            <span class="params-trigger-lead">Додаткові параметри</span>
             <span id="task-params-hint" class="params-trigger-hint">Час · Етапи · Повтор</span>
           </span>
-          <span id="task-params-chips" class="params-chips" hidden></span>
+          <svg class="icon params-arrow" aria-hidden="true"><use href="#i-chevron"/></svg>
         </button>
 
         <p id="task-panel-error" class="form-error" role="alert"></p>
@@ -430,15 +428,15 @@
       <div class="creator-head">
         <div class="creator-title-stack">
           <h2 id="done-dialog-heading">Виконані задачі</h2>
-          <span id="done-total-label" class="creator-save-status">0 записів</span>
+          <span id="done-total-label" role="status" class="creator-save-status">0 записів</span>
         </div>
       </div>
-      <div id="done-scroll-body" class="creator-scroll-body">
-        <div id="done-filter-bar" class="done-filter-bar" role="tablist" aria-label="Фільтр виконаних задач">
-          <button type="button" class="folder-chip" role="tab" data-done-filter="all" aria-selected="true">Усі</button>
-          <button type="button" class="folder-chip" role="tab" data-done-filter="mine" aria-selected="false">Мої</button>
-          <button type="button" class="folder-chip" role="tab" data-done-filter="delegated" aria-selected="false">Підлеглим</button>
-        </div>
+      <div id="done-filter-bar" class="done-filter-bar" role="tablist" aria-label="Фільтр виконаних задач">
+        <button id="done-tab-all" type="button" class="folder-chip" role="tab" aria-controls="done-scroll-body" data-done-filter="all" aria-selected="true">Усі</button>
+        <button id="done-tab-mine" type="button" class="folder-chip" role="tab" aria-controls="done-scroll-body" data-done-filter="mine" aria-selected="false" tabindex="-1">Мої</button>
+        <button id="done-tab-delegated" type="button" class="folder-chip" role="tab" aria-controls="done-scroll-body" data-done-filter="delegated" aria-selected="false" tabindex="-1">Підлеглим</button>
+      </div>
+      <div id="done-scroll-body" class="creator-scroll-body" role="tabpanel" aria-labelledby="done-tab-all" tabindex="0">
         <div id="done-list" class="task-list"></div>
         <div id="done-empty" class="empty-state compact-empty" hidden>
           <div class="empty-icon"><svg><use href="#i-mark"/></svg></div>
@@ -455,29 +453,40 @@
     </div>
   </dialog>
 
-  <dialog id="task-detail-dialog" class="sheet detail-sheet" aria-labelledby="detail-title">
-    <div id="task-detail-content">
-      <div class="sheet-handle"></div>
-      <div class="eyebrow">КАРТКА ЗАДАЧІ</div>
-      <h2 id="detail-title" tabindex="-1"></h2>
-      <p id="detail-assignee" class="detail-assignee" hidden></p>
-      <div class="detail-metadata"><span id="detail-date"></span><span id="detail-state" class="subtle-tag"></span></div>
-      <p id="detail-completed-at" class="detail-completed-at" hidden></p>
-      <div class="steps-heading"><h3>Послідовність дій</h3><span id="detail-progress-label"></span></div>
-      <progress id="detail-progress" class="step-progress" max="1" value="0" aria-label="Виконання етапів"></progress>
-      <ol id="detail-steps" class="detail-steps"></ol>
-      <p id="detail-empty" class="detail-empty">Етапів ще немає. Натисни «Редагувати задачу», щоб додати кроки.</p>
-      <p id="detail-save-note" class="helper-note">Натисни на етап, щоб відмітити його виконаним. Зміни зберігаються одразу.</p>
-      <p id="detail-feedback" class="helper-note" role="status" aria-live="polite"></p>
-      <details id="detail-history" class="completion-history" hidden>
-        <summary>Історія виконання <span id="detail-history-count"></span></summary>
-        <ol id="detail-history-list"></ol>
-        <button id="detail-history-more" class="btn btn-quiet" type="button" hidden>Показати попередні події</button>
-      </details>
-      <p class="form-error" role="alert"></p>
-      <button class="btn btn-primary primary-wide detail-finish-btn" type="button" id="detail-finish"></button>
-      <button class="btn btn-quiet detail-edit-btn" type="button" id="detail-edit"><svg class="icon"><use href="#i-edit"/></svg>Редагувати задачу</button>
-      <button class="btn btn-quiet" type="button" data-close>Готово</button>
+  <dialog id="task-detail-dialog" class="creator-dialog" aria-labelledby="detail-heading">
+    <div id="task-detail-content" class="detail-page">
+      <header class="creator-head detail-head">
+        <h2 id="detail-heading" tabindex="-1">Моя задача</h2>
+        <span id="detail-state" class="subtle-tag"></span>
+      </header>
+      <div id="detail-scroll-body" class="creator-scroll-body">
+        <div class="detail-inner">
+          <div id="detail-date"></div>
+          <h3 id="detail-title"></h3>
+          <p id="detail-assignee" class="detail-assignee" hidden></p>
+          <p id="detail-completed-at" class="detail-completed-at" hidden></p>
+          <section id="detail-workflow" aria-labelledby="detail-steps-heading">
+            <div class="steps-heading"><h3 id="detail-steps-heading">Послідовність дій</h3><span id="detail-progress-label"></span></div>
+            <progress id="detail-progress" class="step-progress" max="1" value="0" aria-label="Виконання етапів"></progress>
+            <ol id="detail-steps" class="detail-steps"></ol>
+            <p class="helper-note">Торкнися етапу, щоб змінити його стан. Зміни зберігаються одразу.</p>
+          </section>
+          <details id="detail-history" class="completion-history" hidden>
+            <summary>Історія виконання <span id="detail-history-count"></span></summary>
+            <ol id="detail-history-list"></ol>
+            <button id="detail-history-more" class="btn btn-quiet" type="button" hidden>Показати попередні події</button>
+          </details>
+        </div>
+      </div>
+      <div class="detail-notices">
+        <p id="detail-feedback" role="status" aria-live="polite"></p>
+        <p class="form-error" role="alert"></p>
+      </div>
+      <footer class="detail-actions">
+        <button id="detail-finish" class="btn" type="button"></button>
+        <button id="detail-edit" class="btn" type="button"><svg class="icon" aria-hidden="true"><use href="#i-edit"/></svg>Редагувати</button>
+        <button id="detail-done" class="btn btn-primary" type="button" data-close><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg>Готово</button>
+      </footer>
     </div>
   </dialog>
 

@@ -1099,7 +1099,10 @@ function initApp() {
   const noteDialog = $('#note-dialog');
   const noteScrollBody = $('#note-scroll-body');
   const noteStatusEl = $('#note-save-status');
+  const detailScroll = $('#detail-scroll-body');
   const doneDialog = $('#done-dialog');
+  const doneScroll = $('#done-scroll-body');
+  const doneTabs = $$('#done-filter-bar [data-done-filter]');
 
   const contactDropdown = new CustomDropdown({
     root: $('#task-contact-dropdown'),
@@ -1269,41 +1272,22 @@ function initApp() {
   }
 
   function renderTaskParamsSummary() {
-    const chipsWrap = $('#task-params-chips');
-    const btn = $('#open-task-params-btn');
     const hint = $('#task-params-hint');
-    if (!taskSlot) {
-      chipsWrap.replaceChildren();
-      chipsWrap.hidden = true;
-      btn.classList.remove('has-params');
-      hint.textContent = 'Час · Етапи · Повтор';
-      return;
+    const values = [];
+    let warn = false;
+    if (taskSlot?.timeEnabled) {
+      const time = $('#task-time').value;
+      warn = !TIME_RE.test(time);
+      values.push(warn ? 'Час не вказано' : time);
     }
-    const makeChip = (iconName, text, warn = false) => {
-      const chip = document.createElement('span');
-      chip.className = `param-chip${warn ? ' warn-chip' : ''}`;
-      chip.append(icon(iconName), document.createTextNode(text));
-      return chip;
-    };
-    const chips = [];
-    if (taskSlot.timeEnabled) {
-      const val = $('#task-time').value;
-      const valid = TIME_RE.test(val || '');
-      chips.push(makeChip('clock', valid ? val : 'Час не вказано', !valid));
-    }
-    const stepsTotal = taskSteps.totalCount();
-    if (stepsTotal > 0) {
-      chips.push(makeChip('list', `Етапи: ${stepsTotal}`));
-    }
-    if (taskSlot.repeatEnabled) {
+    if (taskSlot && taskSteps.totalCount()) values.push(`Етапи: ${taskSteps.totalCount()}`);
+    if (taskSlot?.repeatEnabled) {
       const info = repeatSummaryInfo();
-      chips.push(makeChip('repeat', info.label, info.warn));
+      values.push(info.label);
+      warn ||= info.warn;
     }
-    const hasAny = chips.length > 0;
-    btn.classList.toggle('has-params', hasAny);
-    hint.textContent = hasAny ? 'Змінити' : 'Час · Етапи · Повтор';
-    chipsWrap.hidden = !hasAny;
-    chipsWrap.replaceChildren(...chips);
+    hint.textContent = values.length ? values.join(' · ') : 'Час · Етапи · Повтор';
+    hint.classList.toggle('warn-hint', warn);
   }
 
   function renderTaskTimeUI() {
@@ -1348,7 +1332,6 @@ function initApp() {
   function openCreateTask(delegated = false) {
     if (!session || taskDialog.open || noteDialog.open) return;
     notesFilterDropdown.close(false);
-    if (doneDialog.open) doneDialog.close();
     closingTask = false;
     const now = new Date();
     const today = localToday(now);
@@ -1396,7 +1379,6 @@ function initApp() {
   function openEditTask(task) {
     if (!session || !task || taskDialog.open || noteDialog.open) return;
     notesFilterDropdown.close(false);
-    if (doneDialog.open) doneDialog.close();
     closingTask = false;
     const rule = task.routineId ? session.routines.find((item) => item.id === task.routineId) : null;
     const repeatEnabled = Boolean(rule);
@@ -2822,6 +2804,8 @@ function initApp() {
       form?.removeAttribute('aria-busy');
       if (session && focusStepId && $('#task-detail-dialog').open) {
         $$('#detail-steps [data-step-id]').find((item) => item.dataset.stepId === focusStepId)?.focus({ preventScroll: true });
+      } else if (session && focusTaskId && doneDialog.open && !document.querySelector('dialog[open]:not(#done-dialog)')) {
+        $('#done-filter-bar [aria-selected="true"]').focus({ preventScroll: true });
       } else if (session && (currentScreen === 'my-tasks' || currentScreen === 'sub-tasks') && !document.querySelector('dialog[open]') && focusTaskId) {
         const row = $$('#task-list [data-task-id]').find((item) => item.dataset.taskId === focusTaskId);
         const target = row?.querySelector(`[data-action="${focusTaskAction}"]`) || $('#task-list [data-action="toggle"]') || $('#nav-add');
@@ -2876,6 +2860,8 @@ function initApp() {
     $('#notes-view').hidden = !session || currentScreen !== 'notes';
     $('#contacts-header').hidden = !session || !inContacts;
     $('#space-header').hidden = !session || !inSpace;
+    $('#space-back-button').hidden = !session || !inSpace;
+    $('#contacts-back-button').hidden = !session || !inContacts;
     $('#contacts-view').hidden = !session || !inContacts;
     $('#space-view').hidden = !session || !inSpace;
 
@@ -3152,8 +3138,11 @@ function initApp() {
     const rulesById = new Map(session.routines.map((r) => [r.id, r]));
     const contactsById = new Map(session.contacts.map((c) => [c.id, c]));
 
-    $$('#done-filter-bar [data-done-filter]').forEach((btn) => {
-      btn.setAttribute('aria-selected', String(btn.dataset.doneFilter === doneFilter));
+    doneTabs.forEach((btn) => {
+      const active = btn.dataset.doneFilter === doneFilter;
+      btn.setAttribute('aria-selected', String(active));
+      btn.tabIndex = active ? 0 : -1;
+      if (active) doneScroll.setAttribute('aria-labelledby', btn.id);
     });
 
     const allDone = session.tasks
@@ -3164,6 +3153,10 @@ function initApp() {
     const list = $('#done-list');
     list.replaceChildren();
     $('#done-empty').hidden = allDone.length > 0;
+    $('#done-empty h2').textContent = doneFilter === 'all' ? 'Немає виконаних задач' : 'За цим фільтром задач немає';
+    $('#done-empty p').textContent = doneFilter === 'all'
+      ? 'Тут відображатимуться завершені задачі та час їх виконання.'
+      : 'Вибери «Усі», щоб переглянути всі виконані задачі.';
     $('#done-more').hidden = allDone.length <= doneLimit;
 
     if (!allDone.length) return;
@@ -3189,24 +3182,38 @@ function initApp() {
     }
   }
 
-  function openDoneTasks() {
-    if (!session || busy) return;
+  $('#open-done-button').addEventListener('click', () => {
+    if (!session || busy || currentScreen !== 'space' || doneDialog.open) return;
     doneLimit = 60;
     doneFilter = 'all';
     renderDoneTasks();
-    doneDialog.showModal();
-    $('#done-scroll-body').scrollTop = 0;
-  }
+    presentDialog(doneDialog, doneTabs[0]);
+    doneScroll.scrollTop = 0;
+  });
 
-  $('#open-done-button').addEventListener('click', openDoneTasks);
-  $('#nav-done').addEventListener('click', openDoneTasks);
-
-  $('#done-filter-bar').addEventListener('click', (event) => {
-    const btn = event.target.closest('[data-done-filter]');
-    if (!btn) return;
-    doneFilter = btn.dataset.doneFilter;
+  function selectDoneTab(tab) {
+    if (busy || !session || !doneDialog.open || !tab) return;
+    doneFilter = tab.dataset.doneFilter;
     doneLimit = 60;
     renderDoneTasks();
+    doneScroll.scrollTop = 0;
+    tab.focus({ preventScroll: true });
+  }
+
+  function moveDoneTab(direction) {
+    const index = doneTabs.findIndex((tab) => tab.dataset.doneFilter === doneFilter);
+    selectDoneTab(doneTabs[(index + direction + doneTabs.length) % doneTabs.length]);
+  }
+
+  $('#done-filter-bar').addEventListener('click', (event) => {
+    selectDoneTab(event.target.closest('[data-done-filter]'));
+  });
+  $('#done-filter-bar').addEventListener('keydown', (event) => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    if (event.key === 'Home') selectDoneTab(doneTabs[0]);
+    else if (event.key === 'End') selectDoneTab(doneTabs[doneTabs.length - 1]);
+    else moveDoneTab(event.key === 'ArrowRight' ? 1 : -1);
   });
 
   $('#load-more-done').addEventListener('click', () => {
@@ -3236,14 +3243,18 @@ function initApp() {
 
   function toggleTaskCompletion(taskId, fromDetail = false, fromDoneSheet = false) {
     if (!session || busy) return;
+    const current = session.tasks.find((item) => item.id === taskId);
+    if (!current) return;
+    if (!current.done && hasIncompleteSteps(current)) {
+      if (!fromDetail) openTaskDetail(taskId);
+      const next = $('#detail-steps [aria-pressed="false"]');
+      $('#detail-feedback').textContent = 'Спочатку заверши всі етапи.';
+      next?.focus({ preventScroll: true });
+      next?.scrollIntoView({ block: 'nearest' });
+      return;
+    }
     const formScope = fromDetail ? $('#task-detail-content') : (fromDoneSheet ? doneDialog : null);
     work(formScope, async () => {
-      const current = session.tasks.find((item) => item.id === taskId);
-      if (!current) return;
-      if (!current.done && hasIncompleteSteps(current)) {
-        openTaskDetail(current.id);
-        return;
-      }
       const now = new Date().toISOString();
       const changed = session.tasks.map((item) => (
         item.id === taskId ? { ...transitionCompletion(item, !item.done, now), updatedAt: now } : item
@@ -3277,10 +3288,7 @@ function initApp() {
     toggle.setAttribute('aria-label', blocked ? `Перейти до етапів: ${task.title}` : `${task.done ? 'Повернути в активні' : 'Виконати'}: ${task.title}`);
     toggle.title = blocked ? 'Спочатку виконай усі етапи' : task.done ? 'Повернути в активні' : 'Виконати задачу';
     toggle.append(icon(blocked ? 'list' : 'check'));
-    toggle.addEventListener('click', () => {
-      if (blocked) openTaskDetail(task.id);
-      else toggleTaskCompletion(task.id, false, inDoneSheet);
-    });
+    toggle.addEventListener('click', () => toggleTaskCompletion(task.id, false, inDoneSheet));
 
     const content = document.createElement('button');
     content.type = 'button';
@@ -3640,8 +3648,8 @@ function initApp() {
     $('#detail-history').open = false;
     $('#detail-feedback').textContent = '';
     renderTaskDetail();
-    showDialog('#task-detail-dialog', '#detail-title');
-    $('#task-detail-dialog').scrollTop = 0;
+    showDialog('#task-detail-dialog', '#detail-heading');
+    detailScroll.scrollTop = 0;
   }
 
   function clearTaskDetail() {
@@ -3669,12 +3677,13 @@ function initApp() {
   function renderTaskDetail() {
     const task = session?.tasks.find((item) => item.id === detailTaskId);
     if (!task) return;
-    const scrollTop = $('#task-detail-dialog').scrollTop;
+    const scrollTop = detailScroll.scrollTop;
     const rule = task.routineId ? session.routines.find((r) => r.id === task.routineId) : null;
     const repeatSuffix = task.routineId ? ` · ${formatRuleSummary(rule)}` : '';
     const contactsById = new Map(session.contacts.map((c) => [c.id, c]));
     const contactInfo = resolveTaskContactDisplay(task, contactsById);
 
+    $('#detail-heading').textContent = task.delegated ? 'Задача підлеглому' : 'Моя задача';
     $('#detail-title').textContent = task.title;
     const assigneeEl = $('#detail-assignee');
     assigneeEl.replaceChildren();
@@ -3702,17 +3711,17 @@ function initApp() {
 
     const complete = task.steps.filter((step) => step.done).length;
     $('#detail-progress-label').textContent = `${complete} з ${task.steps.length} виконано`;
-    $('#detail-progress-label').hidden = task.steps.length === 0;
+    $('#detail-workflow').hidden = task.steps.length === 0;
     $('#detail-progress').max = task.steps.length || 1;
     $('#detail-progress').value = complete;
-    $('#detail-progress').hidden = task.steps.length === 0;
-    $('#detail-empty').hidden = task.steps.length > 0;
-    $('#detail-save-note').hidden = task.steps.length === 0;
 
-    $('#detail-finish').hidden = !task.done && complete !== task.steps.length;
-    $('#detail-finish').replaceChildren(
-      icon(task.done ? 'repeat' : 'check'),
-      document.createTextNode(task.done ? 'Повернути в активні' : 'Завершити задачу'),
+    const finish = $('#detail-finish');
+    const blocked = !task.done && complete < task.steps.length;
+    finish.setAttribute('aria-disabled', String(blocked));
+    finish.title = task.done ? 'Повернути в активні' : blocked ? 'Спочатку заверши всі етапи' : 'Завершити задачу';
+    finish.replaceChildren(
+      icon(task.done ? 'undo' : 'archive'),
+      document.createTextNode(task.done ? 'Повернути' : 'Завершити'),
     );
 
     $('#detail-steps').replaceChildren();
@@ -3771,7 +3780,7 @@ function initApp() {
       $('#detail-steps').append(row);
     });
     renderCompletionHistory(task);
-    $('#task-detail-dialog').scrollTop = scrollTop;
+    detailScroll.scrollTop = scrollTop;
   }
 
   function renderCompletionHistory(task) {
@@ -4242,82 +4251,65 @@ function initApp() {
     else openCreateTask(false);
   });
 
-  let swipe = null;
-  let suppressSurfaceClickUntil = 0;
-  const swipeSurface = $('#swipe-surface');
-
-  function endSurfaceSwipe(clientX, clientY, cancelled = false) {
-    if (!swipe) return;
-    const current = swipe;
-    swipe = null;
-    document.documentElement.classList.remove('is-swiping');
-    if (cancelled) return;
-    const dx = clientX - current.x;
-    const dy = clientY - current.y;
-    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.3 && Date.now() - current.at < 1800) {
-      suppressSurfaceClickUntil = Date.now() + 420;
-      changeScreen(dx < 0 ? 1 : -1);
-    } else if (current.dragging) {
-      suppressSurfaceClickUntil = Date.now() + 300;
-    }
-  }
-
-  swipeSurface.addEventListener('pointerdown', (event) => {
-    if (
-      !session ||
-      !MAIN_SCREENS.includes(currentScreen) ||
-      busy ||
-      !event.isPrimary ||
-      event.button !== 0 ||
-      document.querySelector('dialog[open]') ||
-      event.target.closest('.task-action, #load-more-days, .folder-bar-wrap')
-    ) {
+  // Route each gesture to the surface where it started. Nested task details
+  // are separate modal dialogs and must never page the list underneath.
+  function bindHorizontalSwipe(surface, enabled, move, excluded) {
+    let swipe = null;
+    let suppressUntil = 0;
+    function end(event, cancelled) {
+      if (!swipe || event.pointerId !== swipe.pointerId) return;
+      const start = swipe;
       swipe = null;
-      return;
+      document.documentElement.classList.remove('is-swiping');
+      if (cancelled || !enabled()) return;
+      const dx = event.clientX - start.x;
+      const dy = event.clientY - start.y;
+      if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.3 && Date.now() - start.at < 1800) {
+        suppressUntil = Date.now() + 420;
+        move(dx < 0 ? 1 : -1);
+      } else if (start.dragging) {
+        suppressUntil = Date.now() + 300;
+      }
     }
-    swipe = {
-      pointerId: event.pointerId,
-      pointerType: event.pointerType,
-      x: event.clientX,
-      y: event.clientY,
-      at: Date.now(),
-      dragging: false,
-    };
-  });
-
-  window.addEventListener('pointermove', (event) => {
-    if (!swipe || event.pointerId !== swipe.pointerId) return;
-    const dx = event.clientX - swipe.x;
-    const dy = event.clientY - swipe.y;
-    if (!swipe.dragging) {
-      if (swipe.pointerType !== 'mouse' && Math.abs(dy) > 18 && Math.abs(dy) > Math.abs(dx)) {
+    surface.addEventListener('pointerdown', (event) => {
+      if (!event.isPrimary || event.button !== 0 || !enabled()) return;
+      suppressUntil = 0;
+      if (event.target.closest(excluded)) return;
+      swipe = {
+        pointerId: event.pointerId, x: event.clientX, y: event.clientY,
+        at: Date.now(), dragging: false,
+      };
+    });
+    window.addEventListener('pointermove', (event) => {
+      if (!swipe || event.pointerId !== swipe.pointerId || swipe.dragging) return;
+      const dx = Math.abs(event.clientX - swipe.x);
+      const dy = Math.abs(event.clientY - swipe.y);
+      if (event.pointerType !== 'mouse' && dy > 18 && dy > dx) {
         swipe = null;
         return;
       }
-      if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      if (dx > 12 && dx > dy * 1.2) {
         swipe.dragging = true;
         document.documentElement.classList.add('is-swiping');
-        try { window.getSelection()?.removeAllRanges(); } catch {}
+        window.getSelection()?.removeAllRanges();
       }
-    }
-  });
+    });
+    window.addEventListener('pointerup', (event) => end(event, false));
+    window.addEventListener('pointercancel', (event) => end(event, true));
+    surface.addEventListener('click', (event) => {
+      if (event.detail && Date.now() < suppressUntil) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    }, true);
+  }
 
-  window.addEventListener('pointerup', (event) => {
-    if (!swipe || event.pointerId !== swipe.pointerId) return;
-    endSurfaceSwipe(event.clientX, event.clientY, false);
-  });
-
-  window.addEventListener('pointercancel', (event) => {
-    if (!swipe || event.pointerId !== swipe.pointerId) return;
-    endSurfaceSwipe(0, 0, true);
-  });
-
-  swipeSurface.addEventListener('click', (event) => {
-    if (Date.now() < suppressSurfaceClickUntil) {
-      event.preventDefault();
-      event.stopPropagation();
-    }
-  }, true);
+  bindHorizontalSwipe($('#swipe-surface'),
+    () => session && !busy && MAIN_SCREENS.includes(currentScreen) && !document.querySelector('dialog[open]'),
+    changeScreen, '.task-action, #load-more-days, .folder-bar-wrap');
+  bindHorizontalSwipe(doneDialog.querySelector('.creator-card'),
+    () => session && !busy && doneDialog.open && !document.querySelector('dialog[open]:not(#done-dialog)'),
+    moveDoneTab, '.creator-footer, #load-more-done');
 
   async function loadMoreDays() {
     if (busy || !session || (currentScreen !== 'my-tasks' && currentScreen !== 'sub-tasks') || document.querySelector('dialog[open]')) return;
@@ -4346,7 +4338,6 @@ function initApp() {
       startedOutside = false;
     });
   }
-  dismissOnBackdrop($('#task-detail-dialog'));
   dismissOnBackdrop($('#contact-dialog'));
   dismissOnBackdrop($('#folder-dialog'));
   dismissOnBackdrop($('#install-dialog'));
@@ -4372,12 +4363,13 @@ function initApp() {
         $('#contact-line1').value = '';
         $('#contact-line2').value = '';
       }
-      if (dialog.id === 'task-detail-dialog') {
+      if (dialog.id === 'task-detail-dialog' && !dialog.open) {
         const closedTaskId = detailTaskId;
         clearTaskDetail();
-        if (session && doneDialog.open) {
+        if (session && doneDialog.open && !document.querySelector('dialog[open]:not(#done-dialog)')) {
           const doneRow = $$('#done-list [data-task-id]').find((item) => item.dataset.taskId === closedTaskId);
-          doneRow?.querySelector('[data-action="view"]')?.focus({ preventScroll: true });
+          const target = doneRow?.querySelector('[data-action="view"]') || $('#done-filter-bar [aria-selected="true"]');
+          target.focus({ preventScroll: true });
         } else if (session && !document.querySelector('dialog[open]')) {
           const row = $$('#task-list [data-task-id]').find((item) => item.dataset.taskId === closedTaskId);
           (row?.querySelector('[data-action="view"]') || $('#nav-add'))?.focus({ preventScroll: true });
